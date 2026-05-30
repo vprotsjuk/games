@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>9841</title>
+    <link rel="stylesheet" href="9841.mobile.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="phone-frame">
+        <section id="levelScreen" class="screen selector-screen">
+          <header class="selector-header">
+            <h1>9841</h1>
+            <p>Try to weight it</p>
+          </header>
+
+          <section class="selector-panel">
+            <div class="selector-label">CHOOSE LEVEL</div>
+            <div class="selector-title">LEVEL #</div>
+            <div id="levelValue" class="selected-value">0001</div>
+
+            <div class="wheels-wrap">
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="level-wheel-1000" class="digit-wheel" data-scope="level" data-place="1000"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="level-wheel-100" class="digit-wheel" data-scope="level" data-place="100"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="level-wheel-10" class="digit-wheel" data-scope="level" data-place="10"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="level-wheel-1" class="digit-wheel" data-scope="level" data-place="1"></div></div>
+            </div>
+          </section>
+
+          <div id="levelDidItRow" class="did-it-row">
+            <span class="checkmark">✓</span>
+            <span>You did it before</span>
+          </div>
+
+          <div class="score-row">Total solved: <span id="totalSolvedLevel">0</span></div>
+
+          <div class="reset-row">
+            <button id="resetProgressBtn" class="reset-mini-btn" type="button">●</button>
+            <span>Reset my progress</span>
+          </div>
+
+          <div class="selector-actions">
+            <button id="startLevelBtn" class="btn btn-primary selector-wide" type="button">Start selected</button>
+            <button id="randomFromLevelBtn" class="btn btn-secondary selector-random-wide" type="button">Random</button>
+          </div>
+        </section>
+
+        <section id="numberScreen" class="screen selector-screen" hidden>
+          <header class="selector-header">
+            <h1>9841</h1>
+            <p>Try to weight it</p>
+          </header>
+
+          <section class="selector-panel">
+            <div class="selector-label">CHOOSE NUMBER</div>
+            <div class="selector-title">NUMBER #</div>
+            <div id="numberValue" class="selected-value">0001</div>
+
+            <div class="wheels-wrap">
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="number-wheel-1000" class="digit-wheel" data-scope="number" data-place="1000"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="number-wheel-100" class="digit-wheel" data-scope="number" data-place="100"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="number-wheel-10" class="digit-wheel" data-scope="number" data-place="10"></div></div>
+              <div class="wheel-frame"><div class="wheel-center-line"></div><div id="number-wheel-1" class="digit-wheel" data-scope="number" data-place="1"></div></div>
+            </div>
+          </section>
+
+          <div id="numberDidItRow" class="did-it-row">
+            <span class="checkmark">✓</span>
+            <span>You did it before</span>
+          </div>
+
+          <div class="score-row">Total solved: <span id="totalSolvedNumber">0</span></div>
+
+          <div class="reset-row">
+            <button id="resetProgressBtn2" class="reset-mini-btn" type="button">●</button>
+            <span>Reset my progress</span>
+          </div>
+
+          <div class="selector-actions">
+            <button id="startNumberBtn" class="btn btn-primary selector-wide" type="button">Start selected</button>
+            <button id="numberBackBtn" class="btn btn-return selector-wide" type="button">Backspace</button>
+            <button id="randomFromNumberBtn" class="btn btn-secondary selector-random-wide" type="button">Random</button>
+          </div>
+        </section>
+
+        <section id="gameScreen" class="screen" hidden>
+          <section class="stats-panel">
+            <div id="targetValue" class="target-value">LEVEL 0001</div>
+            <div class="loads-row">
+              <div id="leftLoad" class="load-value">0</div>
+              <div id="diffValue" class="diff-value">1</div>
+              <div id="rightLoad" class="load-value">0</div>
+            </div>
+          </section>
+
+          <section class="containers-row">
+            <section id="leftZone" class="zone" data-zone="left"></section>
+            <section id="rightZone" class="zone" data-zone="right"></section>
+          </section>
+
+          <section class="bottom-row">
+            <section id="storageZone" class="zone" data-zone="storage"></section>
+            <div class="control-col">
+              <button id="returnBtn" class="btn btn-return" type="button">↩</button>
+              <button id="soundBtn" class="btn btn-sound" type="button">Sound ON</button>
+              <button id="randomInGameBtn" class="btn btn-secondary" type="button">Random</button>
+            </div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <section id="overlay" class="overlay" hidden>
+      <div class="overlay-card">
+        <h2 id="overlayTitle">Confirm</h2>
+        <p id="overlayText">Question</p>
+        <div class="overlay-actions">
+          <button id="overlayCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="overlayAltBtn" class="btn btn-secondary" type="button" hidden>Random</button>
+          <button id="overlayPrimaryBtn" class="btn btn-primary" type="button">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="confettiLayer" class="confetti-layer"></div>
+
+    <script src="9841.mobile.js"></script>
+  </body>
+</html>

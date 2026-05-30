@@ -1,0 +1,229 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #07101c;
+  color: #f3f7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(84, 199, 255, 0.16), transparent 34rem),
+    radial-gradient(circle at 90% 20%, rgba(119, 232, 132, 0.13), transparent 26rem),
+    linear-gradient(135deg, #081120 0%, #10233f 54%, #0a1524 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell {
+  width: min(1440px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 34px 0 46px;
+}
+
+.topbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #73e7f8;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(3rem, 7vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: 0;
+}
+
+.external-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(117, 231, 248, 0.46);
+  border-radius: 999px;
+  background: rgba(10, 29, 52, 0.82);
+  color: #c8fff6;
+  font-weight: 850;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+}
+
+.game-card {
+  position: relative;
+  display: flex;
+  min-height: 300px;
+  grid-column: span 4;
+  overflow: hidden;
+  border: 1px solid rgba(134, 179, 230, 0.26);
+  border-radius: 8px;
+  background: #111e32;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.26);
+  isolation: isolate;
+}
+
+.game-card.tall {
+  grid-row: span 2;
+  min-height: 618px;
+}
+
+.game-card.wide {
+  grid-column: span 8;
+}
+
+.game-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.game-card.tall img {
+  object-position: top center;
+}
+
+.game-card.light img {
+  object-position: top center;
+}
+
+.game-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(3, 9, 17, 0.04) 0%, rgba(3, 9, 17, 0.16) 42%, rgba(3, 9, 17, 0.88) 100%),
+    linear-gradient(90deg, rgba(3, 9, 17, 0.5), rgba(3, 9, 17, 0.06) 44%);
+}
+
+.game-card:hover img,
+.game-card:focus-visible img {
+  transform: scale(1.045);
+  filter: saturate(1.08) contrast(1.04);
+}
+
+.game-card:focus-visible {
+  outline: 3px solid #63e9ff;
+  outline-offset: 4px;
+}
+
+.card-text {
+  position: relative;
+  z-index: 2;
+  align-self: end;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 28px;
+}
+
+.card-title {
+  max-width: 14ch;
+  font-size: clamp(1.7rem, 3vw, 3.7rem);
+  font-weight: 950;
+  line-height: 0.96;
+  letter-spacing: 0;
+  text-wrap: balance;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.58);
+}
+
+.wide .card-title {
+  max-width: 22ch;
+}
+
+.card-meta {
+  color: rgba(226, 241, 255, 0.78);
+  font-size: 0.96rem;
+  font-weight: 780;
+}
+
+.dutchman .card-meta {
+  color: #abffcf;
+}
+
+@media (max-width: 980px) {
+  .shell {
+    width: min(720px, calc(100% - 28px));
+    padding-top: 24px;
+  }
+
+  .topbar {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-card,
+  .game-card.wide,
+  .game-card.tall {
+    grid-column: auto;
+    grid-row: auto;
+    min-height: 340px;
+  }
+
+  .game-card.tall {
+    min-height: 560px;
+  }
+
+  .card-text {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .shell {
+    width: min(430px, calc(100% - 20px));
+  }
+
+  h1 {
+    font-size: 3.6rem;
+  }
+
+  .external-pill {
+    width: 100%;
+  }
+
+  .game-card,
+  .game-card.wide {
+    min-height: 280px;
+  }
+
+  .game-card.tall {
+    min-height: 520px;
+  }
+
+  .card-title {
+    font-size: 2rem;
+  }
+}

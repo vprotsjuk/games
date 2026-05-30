@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bulls & Cows X:Y</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <p class="eyebrow">Bulls & Cows variant</p>
+        <h1>Угадываем 4‑значное число</h1>
+        <p class="lead">
+          Загадай число без повторов. Я буду предлагать варианты, а ты
+          возвращай ответ в формате X:Y, где X — сколько цифр угадано, Y — сколько
+          на своих местах.
+        </p>
+      </header>
+
+      <section class="card">
+        <div class="row">
+          <div>
+            <div class="label">Ход</div>
+            <div id="step" class="value">1</div>
+          </div>
+          <div>
+            <div class="label">Текущий вариант</div>
+            <div id="guess" class="value big">----</div>
+          </div>
+          <div>
+            <div class="label">Осталось вариантов</div>
+            <div id="remaining" class="value">0</div>
+          </div>
+        </div>
+
+        <form id="answerForm" class="answer">
+          <label class="label" for="answerInput">Ответ X:Y</label>
+          <div class="input-row">
+            <input
+              id="answerInput"
+              name="answerInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="например 2:1"
+              aria-describedby="hint"
+            />
+            <button type="submit">Отправить</button>
+          </div>
+          <div id="hint" class="hint">Формат: X:Y (пример 2:1)</div>
+        </form>
+
+        <div class="controls">
+          <button id="nextBtn" class="ghost" type="button" disabled>
+            Следующий ход
+          </button>
+          <button id="resetBtn" class="ghost" type="button">
+            Новая игра
+          </button>
+        </div>
+
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="log card">
+        <h2>История ходов</h2>
+        <div id="log"></div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

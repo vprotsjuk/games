@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Funny Weights</title>
+    <link rel="stylesheet" href="funny-weights.css" />
+  </head>
+  <body>
+    <main class="app" id="appRoot">
+      <button id="navBackBtn" class="nav-back" type="button" aria-label="Back">↩</button>
+      <button id="randomFabBtn" class="random-fab" type="button" aria-label="Random round">Random</button>
+      <button id="soundFabBtn" class="sound-fab" type="button" aria-label="Sound on">
+        <span class="sound-fab-label">Sound</span>
+        <span id="soundFabState" class="sound-fab-state">ON</span>
+      </button>
+
+      <section id="screenMax" class="screen panel">
+        <div class="screen-inner">
+          <p class="step-label">Step 1</p>
+          <h1>Pick your max weight</h1>
+          <p class="screen-text">Use any number from 1 to 1,000,000.</p>
+          <input
+            id="maxInput"
+            class="max-fancy-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Type max weight"
+          />
+          <p id="maxHintWarning" class="hint-warning"></p>
+          <button id="maxNextBtn" type="button" class="btn-primary" disabled>Next</button>
+          <p id="maxError" class="screen-error"></p>
+        </div>
+      </section>
+
+      <section id="screenMode" class="screen panel" hidden>
+        <div class="screen-inner">
+          <p class="step-label">Step 2</p>
+          <h1>Who picks the gold bar weight?</h1>
+          <p class="screen-text">Choose one way to continue.</p>
+          <div class="two-buttons">
+            <button id="pickAutoBtn" type="button" class="btn-secondary">Pick for me</button>
+            <button id="pickSelfBtn" type="button" class="btn-primary">I pick</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenGoldSelf" class="screen panel" hidden>
+        <div class="screen-inner">
+          <p class="step-label">Step 3</p>
+          <h1>Type gold bar weight</h1>
+          <p class="screen-text">From 1 to your max.</p>
+          <input
+            id="goldInput"
+            type="number"
+            min="1"
+            max="1000000"
+            step="1"
+            inputmode="numeric"
+            placeholder="Type gold weight"
+          />
+          <button id="goldSelfNextBtn" type="button" class="btn-primary" disabled>Next</button>
+          <p id="goldSelfError" class="screen-error"></p>
+        </div>
+      </section>
+
+      <section id="screenGoldAuto" class="screen panel" hidden>
+        <div class="screen-inner">
+          <p class="step-label">Step 3</p>
+          <h1>Gold bar chosen for you</h1>
+          <p id="autoGoldText" class="auto-gold"></p>
+          <p class="screen-text accent">Try this one!</p>
+          <button id="goldAutoNextBtn" type="button" class="btn-primary">Next</button>
+        </div>
+      </section>
+
+      <section id="screenReady" class="screen panel" hidden>
+        <div class="screen-inner">
+          <p class="step-label">Step 4</p>
+          <h1>Ready to play?</h1>
+          <div class="ready-grid">
+            <div>
+              <div class="label">Max</div>
+              <div id="readyMaxValue" class="value">0</div>
+            </div>
+            <div>
+              <div class="label">Gold bar</div>
+              <div id="readyGoldValue" class="value">0</div>
+            </div>
+            <div>
+              <div class="label">Hint price</div>
+              <div id="readyHintPrice" class="value">0.0</div>
+            </div>
+          </div>
+          <div class="two-buttons">
+            <button id="changeBtn" type="button" class="btn-secondary">Change</button>
+            <button id="playBtn" type="button" class="btn-primary">Play</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenGame" class="screen game-screen" hidden>
+        <div class="game-wrap">
+          <section class="panel game-toolbar">
+            <div class="two-buttons">
+              <button id="reloadBtn" type="button" class="btn-secondary">Reload</button>
+              <button id="solverBtn" type="button" class="btn-primary">Solution for any puzzle is available after one-time payment of $100.</button>
+            </div>
+            <div id="currentMaxInfo" class="small-note"></div>
+            <div id="hintPriceInfo" class="small-note"></div>
+            <div id="devInfo" class="small-note">PROTSIUK DEVELOPMENT</div>
+            <div id="balanceSlider" class="balance-slider" aria-label="Balance slider">
+              <div id="balanceSliderTrack" class="balance-slider-track">
+                <div id="balanceSliderMarker" class="balance-slider-marker">
+                  <div id="balanceVisor" class="balance-visor locked">
+                    <div id="balanceVisorTape" class="balance-visor-tape"></div>
+                    <div id="balanceVisorZero" class="balance-visor-zero" aria-hidden="true"></div>
+                    <div id="balanceVisorValue" class="balance-visor-value">0</div>
+                    <button id="visorHintBtn" class="visor-hint-btn" type="button">Hint</button>
+                  </div>
+                  <span class="balance-slider-label">VP</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel scale-panel">
+            <div id="scaleZone" class="scale-zone">
+              <div id="baseAxisV" class="axis base-axis-v"></div>
+              <div id="leftGuideLine" class="axis guide-line"></div>
+              <div id="rightGuideLine" class="axis guide-line"></div>
+
+              <div id="leftContainer" class="container" data-zone="left">
+                <div class="container-title">LEFT</div>
+                <div id="leftField" class="container-field"></div>
+              </div>
+
+              <div id="rightContainer" class="container" data-zone="right">
+                <div class="container-title">RIGHT</div>
+                <div id="rightField" class="container-field"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="trayZone" class="panel tray-panel" data-zone="tray">
+            <div id="trayField" class="tray-field"></div>
+          </section>
+
+          <div id="winOverlay" class="win-overlay" hidden>
+            <div id="winFlash" class="win-flash">You Win!</div>
+            <div id="confettiLayer" class="confetti-layer"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="payOverlay" class="overlay" hidden>
+      <div class="panel pay-card">
+        <button id="payBackBtn" class="nav-back pay-back" type="button" aria-label="Back">↩</button>
+        <p id="payStepLabel" class="step-label">Hint</p>
+        <h2 id="payTitle">Need a hint?</h2>
+        <p id="payText" class="screen-text"></p>
+        <div class="two-buttons">
+          <button id="payYesBtn" type="button" class="btn-primary">Yes</button>
+          <button id="payNoBtn" type="button" class="btn-secondary">No</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="funny-weights.personal.js"></script>
+  </body>
+</html>

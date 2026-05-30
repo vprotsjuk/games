@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weights Game</title>
+    <link rel="stylesheet" href="weights-game.css" />
+  </head>
+  <body>
+    <div class="watermark">Protsiuk corporation</div>
+<main class="app">
+      <header class="hero">
+        <p class="eyebrow">Weights Game</p>
+        <h1>Minimal Set of Weights</h1>
+        <p class="lead rules-inline">Choose any number. A set of weights will appear. Your goal is to pick their values so the total equals the chosen number. Using these weights, you must be able to measure any value from 1 up to the goal. You can place weights on both pans.</p>
+      </header>
+
+      <section class="panel">
+        <div class="controls">
+          <div class="controls-col">
+            <div class="control">
+              <div class="label">Random window up to...</div>
+              <input
+                id="limitInput"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="e.g. 1000"
+              / max="1000000000">
+            </div>
+            <div class="control">
+              <div class="label">Custom goal</div>
+              <input
+                id="customGoal"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="e.g. 172"
+              / max="1000000000">
+            </div>
+            <button id="generateBtn" type="button">Generate</button>
+          </div>
+
+          <div class="controls-col right">
+            <div class="check-row">
+              <input
+                id="checkInput"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="enter number"
+              / max="1000000000">
+              <button id="checkBtn" type="button" class="ghost">
+                Show weights
+              </button>
+            </div>
+            <div class="show-weights-slot">
+              <div id="miniWeights" class="mini-weights" hidden></div>
+              <div id="answerBox" class="answer-box" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="goal-box">
+          <div class="label">Goal value</div>
+          <div id="goalValue" class="goal">—</div>
+        </div>
+      </section>
+
+      <section class="content">
+        <section class="panel">
+          <div class="weights-head">
+            <div>
+              <div class="label">Minimal weights count</div>
+              <div id="weightsCount" class="value">—</div>
+            </div>
+            <div>
+              <div class="label">Sum of entered weights</div>
+              <div id="weightsSum" class="value">0</div>
+            </div>
+            <div>
+              <div class="label">Difference vs goal</div>
+              <div id="weightsDiff" class="value">—</div>
+            </div>
+          </div>
+
+          <div id="weightsInputs" class="weights"></div>
+          <div class="weights-actions">
+            <button id="giveUpBtn" type="button" class="ghost">Give up</button>
+          </div>
+
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </section>
+
+        <aside class="panel">
+          <div class="calculator">
+            <h2>Calculator</h2>
+            <div class="calc-head">
+              <input
+                id="calcDisplay"
+                class="calc-display"
+                type="text"
+                value="0"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Calculator display"
+              />
+              <button id="calcBackBtn" class="calc-back ghost" type="button">⌫</button>
+            </div>
+            <div class="calc-grid">
+              <button class="calc-key" data-action="clear">C</button>
+              <button class="calc-key" data-action="sign">±</button>
+              <button class="calc-key" data-action="percent">%</button>
+              <button class="calc-key op" data-op="/">÷</button>
+              <button class="calc-key" data-digit="7">7</button>
+              <button class="calc-key" data-digit="8">8</button>
+              <button class="calc-key" data-digit="9">9</button>
+              <button class="calc-key op" data-op="*">×</button>
+              <button class="calc-key" data-digit="4">4</button>
+              <button class="calc-key" data-digit="5">5</button>
+              <button class="calc-key" data-digit="6">6</button>
+              <button class="calc-key op" data-op="-">−</button>
+              <button class="calc-key" data-digit="1">1</button>
+              <button class="calc-key" data-digit="2">2</button>
+              <button class="calc-key" data-digit="3">3</button>
+              <button class="calc-key op" data-op="+">+</button>
+              <button class="calc-key wide" data-digit="0">0</button>
+              <button class="calc-key" data-action="dot">.</button>
+              <button class="calc-key eq" data-action="equals">=</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="weights-game.personal.js"></script>
+  </body>
+</html>

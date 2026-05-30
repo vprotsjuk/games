@@ -1,0 +1,1 @@
+import{r as a,c as r,j as t,G as s,R as o,a as c}from"./styles-CdnIGf3u.js";function i(){const[e]=a.useState(r);return t.jsx(s,{initialState:e,layout:"desktop"})}o.createRoot(document.getElementById("root")).render(t.jsx(c.StrictMode,{children:t.jsx(i,{})}));
