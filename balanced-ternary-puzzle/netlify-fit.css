@@ -1,0 +1,61 @@
+@media (max-width: 30rem) {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .app-shell,
+  .app-shell--mobile {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 0.55rem;
+  }
+
+  .app-title {
+    max-width: 100%;
+    font-size: clamp(1.28rem, 6.3vw, 1.55rem);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .status-card,
+  .control-panel,
+  .board-grid {
+    border-radius: 1rem;
+  }
+
+  .control-panel--mobile {
+    padding: 0.65rem;
+  }
+
+  .control-panel--mobile .board-size-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .control-panel--mobile .random-toggle {
+    grid-column: 1 / -1;
+  }
+
+  .control-panel--mobile .chip,
+  .control-panel--mobile .random-toggle,
+  .control-panel--mobile .target-entry-row button,
+  .control-panel--mobile .target-entry-row input {
+    min-width: 0;
+    min-height: 2.45rem;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .target-entry-row {
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, auto);
+    gap: 0.35rem;
+  }
+
+  .board-grid {
+    padding: 0.65rem;
+    gap: 0.35rem;
+  }
+}
