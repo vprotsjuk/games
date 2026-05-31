@@ -20,3 +20,5 @@ External launch card:
 - `Flying Dutchman` -> `https://flying-dutchman.netlify.app/`
 
 No Netlify build step is required for this package. `Balanced Ternary Puzzle` is prebuilt into its subfolder.
+
+Source note: `Minimal Set of Weights` is packaged from `Funny Weights/Weight algoritm/weights-game.personal.html`; `Weights Game` remains the separate signed-weights version.

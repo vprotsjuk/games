@@ -3,7 +3,6 @@ const els = {
   customGoal: document.getElementById("customGoal"),
   checkInput: document.getElementById("checkInput"),
   checkBtn: document.getElementById("checkBtn"),
-  giveUpBtn: document.getElementById("giveUpBtn"),
   generateBtn: document.getElementById("generateBtn"),
   goalValue: document.getElementById("goalValue"),
   weightsCount: document.getElementById("weightsCount"),
@@ -12,54 +11,285 @@ const els = {
   weightsInputs: document.getElementById("weightsInputs"),
   status: document.getElementById("status"),
   answerBox: document.getElementById("answerBox"),
+  weightsExplanation: document.getElementById("weightsExplanation"),
   miniWeights: document.getElementById("miniWeights"),
-  calcDisplay: document.getElementById("calcDisplay"),
-  calcBackBtn: document.getElementById("calcBackBtn"),
-  calcGrid: document.querySelector(".calc-grid"),
 };
 
 const MAX_GOAL = 1000000000;
+const numberFormatter = new Intl.NumberFormat("en-US");
+const goalLogic = window.WeightGameLogic;
+
+if (!goalLogic) {
+  throw new Error("weights-game.logic.js must load before weights-game.personal.js");
+}
+
+const {
+  MAX_SCALED_GOAL: MAX_GOAL_SCALED,
+  formatScaledValue,
+  parseGoalInputText,
+  parseSignedCheckInput,
+  sanitizeDecimalText,
+  resolveDecimalPointInsertion,
+  resolveGoalSelection,
+  stepDecimalText,
+  totalWeightsList: goalTotalWeightsList,
+  checkAnswerList: goalCheckAnswerList,
+} = goalLogic;
 
 const state = {
   goal: null,
+  precision: 0,
   answer: [],
   isCorrect: false,
 };
 
-function totalWeightsList(goal) {
-  let goalTemp = goal;
-  const list = [];
-  if (goalTemp % 3 === 0) {
-    list.unshift((goalTemp / 3) * 2);
-    goalTemp = (goalTemp / 3) * 2;
-  } else {
-    list.unshift(Math.floor(goalTemp / 3) * 2 + 1);
-    goalTemp = Math.floor(goalTemp / 3) * 2 + 1;
-  }
-  while (goalTemp > 1) {
-    if (goalTemp % 3 === 0) {
-      list.unshift(goalTemp / 3);
-      goalTemp = goalTemp / 3;
-    } else {
-      list.unshift(Math.floor(goalTemp / 3) + 1);
-      goalTemp = Math.floor(goalTemp / 3) + 1;
-    }
-  }
-  const sum = list.reduce((acc, v) => acc + v, 0);
-  if (sum < goal) {
-    list.unshift(1);
-  }
-  let i = 0;
-  while (Math.abs(goal - list.reduce((acc, v) => acc + v, 0)) > 0) {
-    const idx = list.length - 1 - i;
-    list[idx] = list[idx] - 1;
-    i += 1;
-  }
-  return list;
+function formatNumber(value) {
+  return numberFormatter.format(value);
 }
 
-function formatNumber(value) {
-  return String(value);
+function formatValue(value, precision = state.precision ?? 0) {
+  return formatScaledValue(value, precision);
+}
+
+function parseDisplayedNumber(value) {
+  const cleaned = String(value ?? "").replace(/[^\d]/g, "");
+  if (cleaned === "") return NaN;
+  return Number(cleaned);
+}
+
+function parseSignedDisplayedNumber(value) {
+  const raw = String(value ?? "").trim();
+  if (raw === "") return NaN;
+  const cleaned = raw.replace(/[^\d-]/g, "");
+  const signed = cleaned.startsWith("-")
+    ? `-${cleaned.slice(1).replace(/-/g, "")}`
+    : cleaned.replace(/-/g, "");
+  if (signed === "" || signed === "-") return NaN;
+  return Number(signed);
+}
+
+function configureNumericInput(input) {
+  if (!input) return;
+  input.inputMode = "decimal";
+}
+
+function countGroupingSeparatorsBefore(text, index) {
+  return String(text ?? "")
+    .slice(0, index)
+    .split(",").length - 1;
+}
+
+function setDecimalEditingState(input, editing) {
+  if (!input) return;
+
+  if (editing) {
+    input.dataset.decimalEditing = "true";
+    const rules = getDecimalRulesForInput(input);
+    const current = String(input.value ?? "");
+    const raw = sanitizeDecimalText(current, rules);
+    if (raw !== current) {
+      const start = Number.isInteger(input.selectionStart) ? input.selectionStart : null;
+      const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : null;
+      input.value = raw;
+      if (
+        typeof input.setSelectionRange === "function" &&
+        start !== null &&
+        end !== null
+      ) {
+        const rawStart = start - countGroupingSeparatorsBefore(current, start);
+        const rawEnd = end - countGroupingSeparatorsBefore(current, end);
+        input.setSelectionRange(Math.max(0, rawStart), Math.max(0, rawEnd));
+      }
+    }
+    return;
+  }
+
+  delete input.dataset.decimalEditing;
+}
+
+function ensureRawDecimalEditingState(input) {
+  if (!input || input.dataset.decimalEditing !== "true") return;
+
+  const current = String(input.value ?? "");
+  if (current.includes(",")) {
+    setDecimalEditingState(input, true);
+  }
+}
+
+function getDecimalRulesForInput(input) {
+  if (input === els.checkInput) {
+    return {
+      signed: true,
+      maxFractionDigits: state.goal ? state.precision : Infinity,
+    };
+  }
+
+  return {
+    signed: false,
+    maxFractionDigits: Infinity,
+  };
+}
+
+function buildDecimalNextValue(input, insertion) {
+  const current = String(input.value ?? "");
+  const start = Number.isInteger(input.selectionStart) ? input.selectionStart : current.length;
+  const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : current.length;
+  return `${current.slice(0, start)}${insertion}${current.slice(end)}`;
+}
+
+function allowsDecimalInsertion(input, insertion) {
+  const next = buildDecimalNextValue(input, insertion);
+  const rules = getDecimalRulesForInput(input);
+  return sanitizeDecimalText(next, rules) === next;
+}
+
+function insertDecimalText(input, insertion) {
+  if (!allowsDecimalInsertion(input, insertion)) {
+    return false;
+  }
+
+  const next = buildDecimalNextValue(input, insertion);
+  if (next === String(input.value ?? "")) {
+    return false;
+  }
+
+  input.value = next;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+
+  input.focus();
+  if (typeof input.setSelectionRange === "function") {
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }
+
+  return true;
+}
+
+function normalizeLiveDecimalInput(input) {
+  const rules = getDecimalRulesForInput(input);
+  const sanitized = sanitizeDecimalText(input.value, rules);
+  if (sanitized !== input.value) {
+    input.value = sanitized;
+  }
+}
+
+function stepDecimalInput(input, direction) {
+  const rules = getDecimalRulesForInput(input);
+  const current = String(input.value ?? "").trim();
+  let next = "";
+
+  if (!current) {
+    if (direction > 0) {
+      next = "1";
+    } else if (rules.signed) {
+      next = "-1";
+    }
+  } else {
+    next = stepDecimalText(current, direction, rules);
+  }
+
+  if (next === String(input.value ?? "")) {
+    return;
+  }
+
+  input.value = next;
+  input.dataset.stepperDisplay = "true";
+  try {
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+  } finally {
+    delete input.dataset.stepperDisplay;
+  }
+
+  if (typeof input.setSelectionRange === "function") {
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }
+}
+
+function handleDecimalFieldBeforeInput(input, event) {
+  if (event.isComposing) return;
+  if (event.inputType && event.inputType.startsWith("delete")) return;
+  if (event.inputType === "historyUndo" || event.inputType === "historyRedo") return;
+
+  ensureRawDecimalEditingState(input);
+
+  const insertion = typeof event.data === "string" ? event.data : "";
+  if (!insertion) return;
+
+  if (!allowsDecimalInsertion(input, insertion)) {
+    event.preventDefault();
+  }
+}
+
+function setupDecimalField(input, { onInput, onBlur } = {}) {
+  if (!input) return;
+
+  configureNumericInput(input);
+  input.addEventListener("focus", () => {
+    if (input.dataset.stepperDisplay !== "true") {
+      setDecimalEditingState(input, true);
+    }
+  });
+  input.addEventListener("beforeinput", (event) => handleDecimalFieldBeforeInput(input, event));
+  input.addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text") ?? "";
+    ensureRawDecimalEditingState(input);
+    if (text && !allowsDecimalInsertion(input, text)) {
+      event.preventDefault();
+    }
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      stepDecimalInput(input, event.key === "ArrowUp" ? 1 : -1);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    ensureRawDecimalEditingState(input);
+    const decimalInsertion = resolveDecimalPointInsertion(event);
+    if (decimalInsertion) {
+      event.preventDefault();
+      insertDecimalText(input, decimalInsertion);
+      return;
+    }
+    if (event.key.length === 1 && !allowsDecimalInsertion(input, event.key)) {
+      event.preventDefault();
+    }
+  });
+  input.addEventListener("input", () => {
+    if (input.dataset.stepperDisplay !== "true") {
+      normalizeLiveDecimalInput(input);
+    }
+    if (onInput) onInput();
+  });
+  if (onBlur) {
+    input.addEventListener("blur", () => {
+      setDecimalEditingState(input, false);
+      onBlur();
+    });
+  }
+}
+
+function syncStepperButtons() {
+  document.querySelectorAll("[data-step-target]").forEach((button) => {
+    const target = document.getElementById(button.dataset.stepTarget);
+    button.disabled = !target || target.disabled;
+  });
+}
+
+function setupDecimalSteppers() {
+  document.querySelectorAll("[data-step-target]").forEach((button) => {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("pointerdown", (event) => event.preventDefault());
+    button.addEventListener("click", () => {
+      const target = document.getElementById(button.dataset.stepTarget);
+      if (!target || target.disabled) return;
+      stepDecimalInput(target, button.dataset.stepDir === "down" ? -1 : 1);
+    });
+  });
+
+  syncStepperButtons();
 }
 
 function setStatus(text, type = "") {
@@ -67,8 +297,45 @@ function setStatus(text, type = "") {
   els.status.className = `status ${type}`;
 }
 
+function clearStatus() {
+  setStatus("", "");
+}
+
+function updateMaxWarning() {}
+
+function updateCustomGoalPriorityUI() {}
+
 function randomGoal(limit) {
   return Math.floor(Math.random() * limit) + 1;
+}
+
+function getCanonicalAnswer(goal) {
+  return [...goalTotalWeightsList(goal)].sort((a, b) => a - b);
+}
+
+function getExplanationTarget() {
+  return els.answerBox;
+}
+
+function clearExplanation() {
+  const target = getExplanationTarget();
+  if (!target) return;
+  target.hidden = true;
+  target.textContent = "";
+  target.innerHTML = "";
+}
+
+function hasNumericContent(input) {
+  return Boolean(input?.value.trim());
+}
+
+function syncGoalInputs(source) {
+  if (source === "custom" && hasNumericContent(els.customGoal) && els.limitInput) {
+    els.limitInput.value = "";
+  }
+  if (source === "limit" && hasNumericContent(els.limitInput) && els.customGoal) {
+    els.customGoal.value = "";
+  }
 }
 
 function shortList(list, check) {
@@ -88,6 +355,12 @@ function shortList(list, check) {
 }
 
 function checkAnswerList(list, check) {
+  if (check === 0) return [];
+  if (check < 0) {
+    const positive = checkAnswerList(list, Math.abs(check));
+    if (!positive) return null;
+    return positive.map((value) => -value);
+  }
   const total = list.reduce((acc, v) => acc + v, 0);
   if (check > total) return null;
 
@@ -129,20 +402,31 @@ function shuffle(array) {
   return result;
 }
 
-function renderWeightsInputs(count) {
+function renderWeightsInputs(valuesOrCount, { readOnly = false } = {}) {
   els.weightsInputs.innerHTML = "";
+  const values = Array.isArray(valuesOrCount)
+    ? valuesOrCount
+    : Array.from({ length: valuesOrCount }, () => "");
   const inputs = [];
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < values.length; i += 1) {
     const input = document.createElement("input");
-    input.type = "number";
+    input.type = "text";
     input.min = "1";
     input.step = "1";
     input.inputMode = "numeric";
+    input.max = String(state.goal ?? MAX_GOAL);
     input.placeholder = `Weight ${i + 1}`;
-    input.addEventListener("input", () =>
-      normalizeIntInput(input, { min: 1, max: state.goal })
-    );
-    input.addEventListener("input", handleWeightsInput);
+    input.readOnly = readOnly;
+    if (!readOnly) {
+      input.addEventListener("input", () =>
+        normalizeIntInput(input, { min: 1, max: state.goal })
+      );
+      input.addEventListener("input", handleWeightsInput);
+    }
+    if (values[i] !== "") {
+      input.value = formatValue(values[i]);
+      input.dataset.weight = String(values[i]);
+    }
     inputs.push(input);
     els.weightsInputs.appendChild(input);
   }
@@ -151,22 +435,37 @@ function renderWeightsInputs(count) {
 
 function normalizeIntInput(input, { min, max }) {
   if (input.value === "") return;
-  const cleaned = input.value.replace(/[^\d]/g, "");
+  const cleaned = String(input.value).replace(/[^\d]/g, "");
   input.value = cleaned;
   if (cleaned === "") return;
   let value = Number(cleaned);
   if (!Number.isFinite(value)) return;
   if (typeof min === "number") value = Math.max(min, value);
   if (typeof max === "number") value = Math.min(max, value);
-  input.value = String(value);
+  input.value = input.type === "number" ? String(value) : formatNumber(value);
+}
+
+function normalizeSignedIntInput(input, { min, max }) {
+  if (input.value === "") return;
+  const cleaned = String(input.value).replace(/[^\d-]/g, "");
+  const signed = cleaned.startsWith("-")
+    ? `-${cleaned.slice(1).replace(/-/g, "")}`
+    : cleaned.replace(/-/g, "");
+  input.value = signed;
+  if (signed === "" || signed === "-") return;
+  let value = Number(signed);
+  if (!Number.isFinite(value)) return;
+  if (typeof min === "number") value = Math.max(min, value);
+  if (typeof max === "number") value = Math.min(max, value);
+  input.value = input.type === "number" ? String(value) : formatNumber(value);
 }
 
 function getEnteredWeights() {
   const values = [];
   const inputs = els.weightsInputs.querySelectorAll("input");
   inputs.forEach((input) => {
-    const value = Number(input.value);
-    if (Number.isFinite(value) && input.value !== "") {
+    const value = parseDisplayedNumber(input.value);
+    if (Number.isFinite(value)) {
       values.push(value);
     }
   });
@@ -177,8 +476,11 @@ function handleWeightsInput() {
   syncWeightDatasets();
   const entered = getEnteredWeights();
   const sum = entered.reduce((acc, v) => acc + v, 0);
-  els.weightsSum.textContent = String(sum);
+  els.weightsSum.textContent = formatNumber(sum);
   els.weightsSum.classList.remove("delta-ok", "delta-low", "delta-high");
+  if (els.weightsDiff) {
+    els.weightsDiff.classList.remove("delta-ok", "delta-low", "delta-high");
+  }
   clearCheckHighlights();
 
   if (!state.goal) return;
@@ -186,16 +488,22 @@ function handleWeightsInput() {
   const diff = sum - state.goal;
   const diffAbs = Math.abs(diff);
   if (diff === 0) {
-    els.weightsDiff.textContent = "0";
-    els.weightsDiff.className = "value delta-ok";
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = formatNumber(0);
+      els.weightsDiff.className = "value delta-ok";
+    }
     els.weightsSum.classList.add("delta-ok");
   } else if (diff < 0) {
-    els.weightsDiff.textContent = `missing ${diffAbs}`;
-    els.weightsDiff.className = "value delta-low";
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = `missing ${formatNumber(diffAbs)}`;
+      els.weightsDiff.className = "value delta-low";
+    }
     els.weightsSum.classList.add("delta-low");
   } else {
-    els.weightsDiff.textContent = `extra ${diffAbs}`;
-    els.weightsDiff.className = "value delta-high";
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = `extra ${formatNumber(diffAbs)}`;
+      els.weightsDiff.className = "value delta-high";
+    }
     els.weightsSum.classList.add("delta-high");
   }
 
@@ -224,295 +532,240 @@ function handleWeightsInput() {
     hideMiniWeights();
   }
 
-  els.answerBox.hidden = true;
-  els.answerBox.textContent = "";
+  clearExplanation();
+}
+
+function updateWeightsSummary(values) {
+  const total = values.reduce((acc, value) => acc + value, 0);
+  const diff = total - state.goal;
+  els.weightsCount.textContent = formatNumber(values.length);
+  els.weightsSum.textContent = formatValue(total);
+  els.weightsSum.classList.remove("delta-ok", "delta-low", "delta-high");
+
+  if (diff === 0) {
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = formatValue(0);
+      els.weightsDiff.className = "value delta-ok";
+    }
+    els.weightsSum.classList.add("delta-ok");
+  } else if (diff < 0) {
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = `missing ${formatValue(Math.abs(diff))}`;
+      els.weightsDiff.className = "value delta-low";
+    }
+    els.weightsSum.classList.add("delta-low");
+  } else {
+    if (els.weightsDiff) {
+      els.weightsDiff.textContent = `extra ${formatValue(Math.abs(diff))}`;
+      els.weightsDiff.className = "value delta-high";
+    }
+    els.weightsSum.classList.add("delta-high");
+  }
+}
+
+function describeCheckResult(result) {
+  const add = [];
+  const subtract = [];
+  const usedCounts = new Map();
+
+  result.forEach((value) => {
+    const absolute = Math.abs(value);
+    if (value >= 0) {
+      add.push(absolute);
+    } else {
+      subtract.push(absolute);
+    }
+    usedCounts.set(absolute, (usedCounts.get(absolute) || 0) + 1);
+  });
+
+  const unused = [];
+  state.answer.forEach((value) => {
+    const used = usedCounts.get(value) || 0;
+    if (used > 0) {
+      usedCounts.set(value, used - 1);
+    } else {
+      unused.push(value);
+    }
+  });
+
+  add.sort((a, b) => a - b);
+  subtract.sort((a, b) => a - b);
+  unused.sort((a, b) => a - b);
+
+  return { add, subtract, unused };
+}
+
+function formatWeightList(values) {
+  return values.length ? values.map((value) => formatValue(value)).join(", ") : "none";
+}
+
+function renderCheckExplanation(result, check) {
+  const target = getExplanationTarget();
+  if (!target) return;
+
+  const { add, subtract, unused } = describeCheckResult(result);
+  target.hidden = false;
+  target.innerHTML = [
+    `<div><strong>Formula:</strong> ${renderFormula(result, check)}</div>`,
+    `<div><strong>Add:</strong> ${formatWeightList(add)}</div>`,
+    `<div><strong>Subtract:</strong> ${formatWeightList(subtract)}</div>`,
+    `<div><strong>Unused:</strong> ${formatWeightList(unused)}</div>`,
+  ].join('');
+}
+
+function normalizeGoalField(input) {
+  if (!input) return null;
+  setDecimalEditingState(input, false);
+  const parsed = parseGoalInputText(input.value);
+  if (!parsed.ok) return parsed;
+  input.value = parsed.display;
+  return parsed;
+}
+
+function normalizeCheckField(input) {
+  if (!input || !state.goal || !Number.isInteger(state.precision)) return null;
+  setDecimalEditingState(input, false);
+  const parsed = parseSignedCheckInput(input.value, {
+    scaled: state.goal,
+    precision: state.precision,
+  });
+  if (!parsed.ok) return parsed;
+  input.value = parsed.display;
+  return parsed;
+}
+
+function resetCheckerStateForGenerate() {
+  els.checkInput.value = "";
+  els.checkInput.disabled = false;
+  els.checkBtn.disabled = false;
+  clearExplanation();
+  hideMiniWeights();
+  clearCheckHighlights();
+  state.isCorrect = false;
 }
 
 function generateGame() {
-  const custom = Number(els.customGoal.value);
-  if (Number.isFinite(custom) && custom >= 1) {
-    if (custom > MAX_GOAL) {
-      setStatus(`Maximum allowed is ${formatNumber(MAX_GOAL)}.`, "error");
-      return;
-    }
-    state.goal = Math.floor(custom);
-  } else {
-    const limit = Number(els.limitInput.value);
-    if (!Number.isFinite(limit) || limit < 1) {
-      setStatus("Enter a random window or type a custom goal.", "error");
-      return;
-    }
-    if (limit > MAX_GOAL) {
-      setStatus(`Maximum allowed is ${formatNumber(MAX_GOAL)}.`, "error");
-      return;
-    }
-    state.goal = randomGoal(Math.floor(limit));
-  }
-  state.answer = totalWeightsList(state.goal);
+  resetCheckerStateForGenerate();
 
-  els.goalValue.textContent = formatNumber(state.goal);
-  els.weightsCount.textContent = String(state.answer.length);
-  els.weightsSum.textContent = "0";
-  els.weightsSum.classList.remove("delta-ok", "delta-low", "delta-high");
-  els.weightsDiff.textContent = `missing ${formatNumber(state.goal)}`;
-  els.weightsDiff.className = "value delta-low";
-  renderWeightsInputs(state.answer.length);
-  els.answerBox.hidden = true;
-  els.answerBox.textContent = "";
-  els.checkInput.value = "";
-  els.checkInput.max = String(state.goal);
-  els.checkInput.disabled = false;
-  els.checkBtn.disabled = false;
-  state.isCorrect = false;
-  hideMiniWeights();
-  syncWeightDatasets();
-  clearCheckHighlights();
-  setStatus("Enter the weights. Order does not matter.", "");
-}
+  const resolved = resolveGoalSelection({
+    limitRaw: els.limitInput.value,
+    customRaw: els.customGoal.value,
+    rng: (from, to) => randomGoal(to - from + 1) + from - 1,
+  });
 
-const calcState = {
-  display: "0",
-  first: null,
-  op: null,
-  waiting: false,
-};
-
-function updateCalcDisplay() {
-  els.calcDisplay.value = calcState.display;
-}
-
-function sanitizeCalcValue(raw) {
-  let value = String(raw ?? "")
-    .replace(/,/g, ".")
-    .replace(/\s+/g, "");
-  if (!value) return "0";
-
-  let sign = "";
-  if (value.startsWith("-")) {
-    sign = "-";
-    value = value.slice(1);
-  }
-
-  value = value.replace(/[^0-9.]/g, "");
-  const dotIdx = value.indexOf(".");
-  if (dotIdx !== -1) {
-    value = `${value.slice(0, dotIdx + 1)}${value.slice(dotIdx + 1).replace(/\./g, "")}`;
-  }
-
-  if (value === "") return "0";
-  if (value.startsWith(".")) value = `0${value}`;
-
-  const normalized = `${sign}${value}`;
-  if (normalized === "-" || normalized === "-0") return "0";
-  return normalized;
-}
-
-function syncCalcFromDisplay() {
-  calcState.display = sanitizeCalcValue(els.calcDisplay.value);
-  calcState.waiting = false;
-  updateCalcDisplay();
-}
-
-function inputDigit(digit) {
-  if (calcState.waiting) {
-    calcState.display = digit;
-    calcState.waiting = false;
-  } else if (calcState.display === "-0") {
-    calcState.display = `-${digit}`;
-  } else {
-    calcState.display =
-      calcState.display === "0" ? digit : calcState.display + digit;
-  }
-  updateCalcDisplay();
-}
-
-function inputDot() {
-  if (calcState.waiting) {
-    calcState.display = "0.";
-    calcState.waiting = false;
-  } else if (!calcState.display.includes(".")) {
-    calcState.display += ".";
-  }
-  updateCalcDisplay();
-}
-
-function clearCalc() {
-  calcState.display = "0";
-  calcState.first = null;
-  calcState.op = null;
-  calcState.waiting = false;
-  updateCalcDisplay();
-}
-
-function backspaceCalc() {
-  calcState.waiting = false;
-  if (calcState.display.length <= 1) {
-    calcState.display = "0";
-  } else {
-    const next = calcState.display.slice(0, -1);
-    calcState.display = next === "" || next === "-" || next === "-0" ? "0" : next;
-  }
-  updateCalcDisplay();
-}
-
-function toggleSign() {
-  if (calcState.display === "0") return;
-  calcState.display =
-    calcState.display[0] === "-"
-      ? calcState.display.slice(1)
-      : `-${calcState.display}`;
-  updateCalcDisplay();
-}
-
-function percent() {
-  const value = parseFloat(calcState.display);
-  if (!Number.isFinite(value)) return;
-  calcState.display = String(value / 100);
-  updateCalcDisplay();
-}
-
-function performOperation(nextOp) {
-  const value = parseFloat(calcState.display);
-  if (!Number.isFinite(value)) return;
-
-  if (calcState.first === null) {
-    calcState.first = value;
-  } else if (calcState.op && !calcState.waiting) {
-    const result = calculate(calcState.first, value, calcState.op);
-    calcState.first = result;
-    calcState.display = String(result);
-  }
-
-  calcState.op = nextOp;
-  calcState.waiting = true;
-  updateCalcDisplay();
-}
-
-function calculate(a, b, op) {
-  if (op === "+") return a + b;
-  if (op === "-") return a - b;
-  if (op === "*") return a * b;
-  if (op === "/") return b === 0 ? 0 : a / b;
-  return b;
-}
-
-function handleEquals() {
-  const value = parseFloat(calcState.display);
-  if (!Number.isFinite(value) || calcState.op === null) return;
-  const result = calculate(calcState.first ?? value, value, calcState.op);
-  calcState.display = String(result);
-  calcState.first = null;
-  calcState.op = null;
-  calcState.waiting = false;
-  updateCalcDisplay();
-}
-
-els.generateBtn.addEventListener("click", generateGame);
-els.limitInput.addEventListener("input", () =>
-  normalizeIntInput(els.limitInput, { min: 1, max: MAX_GOAL })
-);
-els.customGoal.addEventListener("input", () =>
-  normalizeIntInput(els.customGoal, { min: 1, max: MAX_GOAL })
-);
-els.checkInput.addEventListener("input", () =>
-  normalizeIntInput(els.checkInput, { min: 1, max: state.goal })
-);
-els.giveUpBtn.addEventListener("click", () => {
-  if (!state.goal || !state.answer.length) {
-    setStatus("Generate a goal first.", "error");
+  if (!resolved.ok) {
+    setStatus(resolved.message || "Enter a random window or type a custom goal.", "error");
     return;
   }
 
-  const randomized = shuffle(state.answer);
-  const inputs = Array.from(els.weightsInputs.querySelectorAll("input"));
-  inputs.forEach((input, idx) => {
-    input.value = randomized[idx] ? String(randomized[idx]) : "";
-  });
-  handleWeightsInput();
-  renderMiniWeights(randomized);
-  setStatus("Answer shown in random order.", "success");
-});
+  const goalSpec = resolved.goal;
+  state.goal = goalSpec.scaled;
+  state.precision = goalSpec.precision;
+  state.answer = getCanonicalAnswer(state.goal);
 
+  syncGoalInputs(resolved.source);
+  normalizeGoalField(resolved.source === "custom" ? els.customGoal : els.limitInput);
+  els.goalValue.textContent = goalSpec.display;
+  renderWeightsInputs(state.answer, { readOnly: true });
+  updateWeightsSummary(state.answer);
+  state.isCorrect = true;
+  syncWeightDatasets();
+  setStatus("", "");
+  syncStepperButtons();
+}
+
+els.generateBtn.addEventListener("click", generateGame);
+setupDecimalField(els.limitInput, {
+  onInput: () => {
+    syncGoalInputs("limit");
+    updateMaxWarning();
+    clearStatus();
+  },
+  onBlur: () => {
+    normalizeGoalField(els.limitInput);
+    updateMaxWarning();
+  },
+});
+setupDecimalField(els.customGoal, {
+  onInput: () => {
+    syncGoalInputs("custom");
+    updateCustomGoalPriorityUI();
+    clearStatus();
+  },
+  onBlur: () => {
+    normalizeGoalField(els.customGoal);
+    updateCustomGoalPriorityUI();
+  },
+});
+setupDecimalField(els.checkInput, {
+  onInput: () => {
+    clearStatus();
+  },
+  onBlur: () => {
+    normalizeCheckField(els.checkInput);
+  },
+});
+setupDecimalSteppers();
 
 els.checkBtn.addEventListener("click", () => {
   if (!state.goal || !state.answer.length) {
     setStatus("Generate a goal first.", "error");
     return;
   }
-  const inputs = Array.from(els.weightsInputs.querySelectorAll("input"));
-  const allFilled = inputs.every((input) => input.value !== "");
-  if (!allFilled) {
-    setStatus("Fill in all weights first.", "error");
+  const parsed = parseSignedCheckInput(els.checkInput.value, {
+    scaled: state.goal,
+    precision: state.precision,
+  });
+  if (!parsed.ok) {
+    setStatus(parsed.message, "error");
     return;
   }
-  if (!state.isCorrect) {
-    setStatus("Enter the correct weights first.", "error");
-    return;
-  }
-  const check = Number(els.checkInput.value);
-  if (!Number.isFinite(check) || check < 1) {
-    setStatus("Enter a valid number to check.", "error");
-    return;
-  }
-  if (check > state.goal) {
-    setStatus("Check number must be <= goal.", "error");
-    return;
-  }
-  const result = checkAnswerList(state.answer, check);
+  els.checkInput.value = parsed.display;
+  const check = parsed.scaled;
+  const result = goalCheckAnswerList(state.answer, check);
   if (!result) {
     setStatus("No solution found. Check the input.", "error");
     return;
   }
   const ordered = orderByEntered(result);
-  els.answerBox.hidden = false;
-  els.answerBox.innerHTML = `Solution: ${renderFormula(ordered, check)}`;
+  renderCheckExplanation(ordered, check);
+  renderMiniWeights(state.answer);
   syncWeightDatasets();
   highlightCheckResult(ordered);
   setStatus("", "");
 });
 
-els.calcGrid.addEventListener("click", (event) => {
-  const btn = event.target.closest("button");
-  if (!btn) return;
-
-  if (btn.dataset.digit) {
-    inputDigit(btn.dataset.digit);
-  } else if (btn.dataset.action === "dot") {
-    inputDot();
-  } else if (btn.dataset.action === "clear") {
-    clearCalc();
-  } else if (btn.dataset.action === "sign") {
-    toggleSign();
-  } else if (btn.dataset.action === "percent") {
-    percent();
-  } else if (btn.dataset.action === "equals") {
-    handleEquals();
-  } else if (btn.dataset.op) {
-    performOperation(btn.dataset.op);
-  }
-});
-els.calcBackBtn.addEventListener("click", backspaceCalc);
-els.calcDisplay.addEventListener("input", syncCalcFromDisplay);
-els.calcDisplay.addEventListener("paste", () => {
-  requestAnimationFrame(syncCalcFromDisplay);
-});
-
 function clearCheckHighlights() {
-  const items = els.miniWeights.querySelectorAll(".mini-weight");
+  const items = [
+    ...els.weightsInputs.querySelectorAll("input"),
+    ...els.miniWeights.querySelectorAll(".mini-weight"),
+  ];
   items.forEach((item) => {
-    item.classList.remove("pos", "neg");
+    item.classList.remove("pos", "neg", "unused");
+    delete item.dataset.checkRole;
   });
 }
 
-function highlightCheckResult(result) {
-  clearCheckHighlights();
-  const items = Array.from(els.miniWeights.querySelectorAll(".mini-weight"));
+function applyCheckRole(item, role) {
+  item.classList.remove("pos", "neg", "unused");
+  if (role === "add") {
+    item.classList.add("pos");
+  } else if (role === "subtract") {
+    item.classList.add("neg");
+  } else {
+    item.classList.add("unused");
+  }
+  item.dataset.checkRole = role;
+}
+
+function highlightCheckResultInItems(items, result) {
   const byValue = new Map();
   items.forEach((item, idx) => {
     const value = Number(item.dataset.weight);
     if (!Number.isFinite(value)) return;
     if (!byValue.has(value)) byValue.set(value, []);
     byValue.get(value).push(idx);
+    applyCheckRole(item, "unused");
   });
 
   result.forEach((signed) => {
@@ -520,16 +773,27 @@ function highlightCheckResult(result) {
     const indices = byValue.get(value);
     if (!indices || indices.length === 0) return;
     const idx = indices.shift();
-    const item = items[idx];
-    item.classList.add(signed >= 0 ? "pos" : "neg");
+    applyCheckRole(items[idx], signed >= 0 ? "add" : "subtract");
   });
+}
+
+function highlightCheckResult(result) {
+  clearCheckHighlights();
+  highlightCheckResultInItems(
+    Array.from(els.weightsInputs.querySelectorAll("input")),
+    result
+  );
+  highlightCheckResultInItems(
+    Array.from(els.miniWeights.querySelectorAll(".mini-weight")),
+    result
+  );
 }
 
 function syncWeightDatasets() {
   const inputs = els.weightsInputs.querySelectorAll("input");
-  inputs.forEach((input) => {
-    const value = Number(input.value);
-    if (Number.isFinite(value)) {
+  inputs.forEach((input, idx) => {
+    const value = state.answer[idx];
+    if (Number.isSafeInteger(value)) {
       input.dataset.weight = String(value);
     } else {
       delete input.dataset.weight;
@@ -539,14 +803,16 @@ function syncWeightDatasets() {
 
 function renderMiniWeights(values) {
   const inputs = Array.from(els.weightsInputs.querySelectorAll("input"));
-  const ordered = values.length ? values : inputs.map((i) => Number(i.value));
+  const ordered = values.length
+    ? values
+    : inputs.map((i) => Number(i.dataset.weight));
   els.miniWeights.innerHTML = "";
   ordered.forEach((value) => {
     if (!Number.isFinite(value)) return;
     const item = document.createElement("div");
     item.className = "mini-weight";
     item.dataset.weight = String(value);
-    item.textContent = String(value);
+    item.textContent = formatValue(value);
     els.miniWeights.appendChild(item);
   });
   els.miniWeights.hidden = ordered.length === 0;
@@ -559,7 +825,7 @@ function hideMiniWeights() {
 
 function orderByEntered(result) {
   const inputs = Array.from(els.weightsInputs.querySelectorAll("input"));
-  const entered = inputs.map((i) => Number(i.value));
+  const entered = inputs.map((i) => Number(i.dataset.weight));
   const pool = result.slice();
   const ordered = [];
   entered.forEach((v) => {
@@ -574,10 +840,29 @@ function orderByEntered(result) {
 }
 
 function renderFormula(list, target) {
-  if (!list.length) return target.toString();
+  if (!list.length) {
+    return target === 0
+      ? `${formatValue(0)} = ${formatValue(0)}`
+      : formatValue(target);
+  }
   const parts = list.map((value, idx) => {
-    if (idx === 0) return String(value);
-    return value >= 0 ? `+ ${value}` : `- ${Math.abs(value)}`;
+    if (idx === 0) return formatValue(value);
+    return value >= 0
+      ? `+ ${formatValue(value)}`
+      : `- ${formatValue(Math.abs(value))}`;
   });
-  return `${parts.join(' ')} = ${target}`;
+  return `${parts.join(" ")} = ${formatValue(target)}`;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    els,
+    state,
+    generateGame,
+    normalizeGoalField,
+    resetCheckerStateForGenerate,
+    clearCheckHighlights,
+    clearExplanation,
+    hideMiniWeights,
+  };
 }
